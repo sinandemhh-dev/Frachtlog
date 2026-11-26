@@ -474,23 +474,21 @@ function render(){
   <div class="m"><span translate="no">${esc(e.auftraggeber||"LTH")} · ${e.fahrtnr?esc(e.fahrtnr)+" · ":""}${c} · ${esc(e.groesse)}</span> · ${e.lv==="L"?"Leer":"Voll"}${e.wartezeit?` · <span translate="no">Wartezeit ${esc(e.wartezeit)}</span>`:""}</div></div>`}).join(""):'<div class="empty">Noch keine Einträge</div>';
  renderWeek();
 }
-/* Diese Woche (Montag bis gestern): nur ansehen, keine Korrektur */
+/* Letzte 2 Tage (gestern und vorgestern): nur ansehen, keine Korrektur */
 let wkOpen=false;
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function renderWeek(){
- const now=new Date(),t=today(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)),monS=ymd(mon);
+ const now=new Date(),t=today(),monS=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-2));
  const yest=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
  const h=ls.get("fl_h",[]).filter(e=>e.datum&&e.datum>=monS&&e.datum<t).sort((a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:0);
  $("wk-card").style.display=h.length?"block":"none";if(!h.length)return;
- $("wk-h").textContent="Diese Woche ("+h.length+") "+(wkOpen?"▾":"▸");
+ $("wk-h").textContent="Letzte 2 Tage ("+h.length+") "+(wkOpen?"▾":"▸");
  $("wk").style.display=wkOpen?"block":"none";
  let out="",last="";
  h.forEach(e=>{
   if(e.datum!==last){last=e.datum;const d=new Date(e.datum+"T12:00:00");
    out+=`<div class="wkd">${e.datum===yest?"Gestern · ":""}${TAGE[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.</div>`}
-  const c=e.groesse==="2x20"?`${esc(e.container1)||"—"} + ${esc(e.container2)||"—"}`:`${esc(e.container1)||"—"}`;
-  out+=`<div class="e"><div class="t"><span translate="no">${esc(e.von)||"—"} → ${esc(e.nach)||"—"}</span><span>${e.sent?"✓":"⏳"}</span></div>
-  <div class="m"><span translate="no">${esc(e.auftraggeber||"LTH")} · ${e.fahrtnr?esc(e.fahrtnr)+" · ":""}${c} · ${esc(e.groesse)}</span> · ${e.lv==="L"?"Leer":"Voll"}</div></div>`;
+  out+=`<div class="e"><div class="t"><span translate="no">${esc(e.von)||"—"} → ${esc(e.nach)||"—"}</span><span>${e.sent?"✓":"⏳"}</span></div></div>`;
  });
  $("wk").innerHTML=out;
 }
