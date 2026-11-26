@@ -40,6 +40,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-i
 .e:last-child{border:0}
 .e .t{display:flex;justify-content:space-between;font-weight:700}
 .e .m{color:var(--sub);font-size:13px;margin-top:2px}
+.wkd{font-size:12.5px;font-weight:700;color:var(--sub);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.3px}
 .empty{color:var(--sub);text-align:center;padding:14px 0;font-size:14px}
 #warn{display:none;background:#eee;border:1px solid #999;color:#111;padding:10px;border-radius:9px;margin-bottom:12px;font-size:13px}
 #toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90%;text-align:center}
@@ -90,6 +91,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-i
 </div>
 
 <div class="card"><h2>Meine Einträge heute</h2><div id="list"><div class="empty">Noch keine Einträge</div></div></div>
+<div class="card" id="wk-card" style="display:none"><h2 id="wk-h" style="cursor:pointer;margin:0"></h2><div id="wk" style="display:none;margin-top:10px"></div></div>
 </main>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:flex-start;justify-content:center;padding:16px;overflow:auto"><div class="card" style="width:100%;max-width:420px;margin:0 auto">
  <h2 id="dlg-t">Fahrt</h2>
@@ -470,7 +472,29 @@ function render(){
   const c=e.groesse==="2x20"?`${esc(e.container1)||"—"} + ${esc(e.container2)||"—"}`:`${esc(e.container1)||"—"}`;
   return `<div class="e" data-id="${esc(e.id)}" style="cursor:pointer"><div class="t"><span translate="no">${esc(e.von)||"—"} → ${esc(e.nach)||"—"}</span><span>${e.sent?"✓":"⏳"}</span></div>
   <div class="m"><span translate="no">${esc(e.auftraggeber||"LTH")} · ${e.fahrtnr?esc(e.fahrtnr)+" · ":""}${c} · ${esc(e.groesse)}</span> · ${e.lv==="L"?"Leer":"Voll"}${e.wartezeit?` · <span translate="no">Wartezeit ${esc(e.wartezeit)}</span>`:""}</div></div>`}).join(""):'<div class="empty">Noch keine Einträge</div>';
+ renderWeek();
 }
+/* Diese Woche (Montag bis gestern): nur ansehen, keine Korrektur */
+let wkOpen=false;
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function renderWeek(){
+ const now=new Date(),t=today(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)),monS=ymd(mon);
+ const yest=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+ const h=ls.get("fl_h",[]).filter(e=>e.datum&&e.datum>=monS&&e.datum<t).sort((a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:0);
+ $("wk-card").style.display=h.length?"block":"none";if(!h.length)return;
+ $("wk-h").textContent="Diese Woche ("+h.length+") "+(wkOpen?"▾":"▸");
+ $("wk").style.display=wkOpen?"block":"none";
+ let out="",last="";
+ h.forEach(e=>{
+  if(e.datum!==last){last=e.datum;const d=new Date(e.datum+"T12:00:00");
+   out+=`<div class="wkd">${e.datum===yest?"Gestern · ":""}${TAGE[d.getDay()]} ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.</div>`}
+  const c=e.groesse==="2x20"?`${esc(e.container1)||"—"} + ${esc(e.container2)||"—"}`:`${esc(e.container1)||"—"}`;
+  out+=`<div class="e"><div class="t"><span translate="no">${esc(e.von)||"—"} → ${esc(e.nach)||"—"}</span><span>${e.sent?"✓":"⏳"}</span></div>
+  <div class="m"><span translate="no">${esc(e.auftraggeber||"LTH")} · ${e.fahrtnr?esc(e.fahrtnr)+" · ":""}${c} · ${esc(e.groesse)}</span> · ${e.lv==="L"?"Leer":"Voll"}</div></div>`;
+ });
+ $("wk").innerHTML=out;
+}
+$("wk-h").addEventListener("click",()=>{wkOpen=!wkOpen;renderWeek()});
 function net(){const n=$("net");n.textContent=navigator.onLine?"online":"offline";n.classList.toggle("off",!navigator.onLine)}
 window.addEventListener("online",()=>{net();flush();syncLocations()});window.addEventListener("offline",net);
 net();render();flush();syncLocations();setInterval(flush,30000);setInterval(syncLocations,300000);
